@@ -59,7 +59,7 @@ class Answer:
 
     def matches(self, pattern: str) -> bool:
         return all(
-            not character.isalpha() or (index < len(self.value) and self.value[index] == character)
+            not character.isalnum() or (index < len(self.value) and self.value[index] == character)
             for index, character in enumerate(pattern)
         )
 
