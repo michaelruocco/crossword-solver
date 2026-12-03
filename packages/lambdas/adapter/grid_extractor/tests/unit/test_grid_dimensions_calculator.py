@@ -107,6 +107,13 @@ def test_raises_error_when_too_few_intersections_found():
         calculator.calculate_dimensions(image)
 
 
+def test_raises_error_when_a_column_has_no_intersections():
+    points = [(10.0, 10.0), (10.0, 110.0)]
+
+    with pytest.raises(ValueError, match="Grid intersections do not cover every row and column"):
+        GridDimensionsCalculator()._to_point_rows(points, [0, 100], [0, 100])
+
+
 @pytest.mark.parametrize(
     ("rows", "columns"),
     [
