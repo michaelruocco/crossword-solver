@@ -11,7 +11,7 @@ output "create_attempt_function_name" {
 }
 
 output "automatic_answers_function_name" {
-  value = aws_lambda_function.automatic_answers.function_name
+  value = aws_lambda_function.puzzle_api["automatic-answers"].function_name
 }
 
 output "api_endpoint" {

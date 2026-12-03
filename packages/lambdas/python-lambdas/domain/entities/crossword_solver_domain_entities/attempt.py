@@ -4,6 +4,7 @@ from uuid import UUID
 
 from .answer import Answer
 from .answers import Answers
+from .clue import Clue
 from .clue_not_found_for_id_error import ClueNotFoundForIdError
 from .id import Id
 from .puzzle import Puzzle
@@ -58,3 +59,19 @@ class Attempt:
             answer_count=max(0, self.answer_count - int(answer_exists)),
             answers=self.answers.delete(answer_id),
         )
+
+    def with_solving(self, solving: bool) -> Attempt:
+        return Attempt(
+            id=self.id,
+            created_at=self.created_at,
+            puzzle=self.puzzle,
+            solving=solving,
+            answer_count=self.answer_count,
+            answers=self.answers,
+        )
+
+    def all_clues_answered(self) -> bool:
+        return all(self.answers.find(clue.id) is not None for clue in self.puzzle.clues)
+
+    def clues_with_unconfirmed_answer(self) -> list[Clue]:
+        return [clue for clue in self.puzzle.clues if self.answers.find(clue.id) is None]

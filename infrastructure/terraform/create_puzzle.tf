@@ -34,6 +34,14 @@ data "archive_file" "puzzle_import_worker" {
   output_path = "${path.module}/.terraform/puzzle-import-worker.zip"
 }
 
+data "archive_file" "automatic_answers_worker" {
+  type = "zip"
+
+  source_dir = "${path.module}/../../dist/packages/lambdas/python-lambdas/automatic-answers-worker/bundle-x86"
+
+  output_path = "${path.module}/.terraform/automatic-answers-worker.zip"
+}
+
 data "aws_caller_identity" "current" {}
 
 locals {
