@@ -8,6 +8,7 @@ type StateSetter<T> = Dispatch<SetStateAction<T>>
 type PuzzlePageActionOptions = {
   puzzleId: string
   selectedAttemptId: string | null
+  selectedAttemptSolving: boolean
   setSelectedAttemptId: StateSetter<string | null>
   setAttemptSummaries: StateSetter<PuzzleAttemptSummary[]>
   setAttemptSummariesState: StateSetter<'loading' | 'error' | 'ready'>
@@ -23,6 +24,7 @@ type PuzzlePageActionOptions = {
 export function usePuzzlePageActions({
   puzzleId,
   selectedAttemptId,
+  selectedAttemptSolving,
   setSelectedAttemptId,
   setAttemptSummaries,
   setAttemptSummariesState,
@@ -35,6 +37,7 @@ export function usePuzzlePageActions({
   displayedAnswer,
 }: PuzzlePageActionOptions) {
   const [creatingAttempt, setCreatingAttempt] = useState(false)
+  const [startingAutomaticAnswers, setStartingAutomaticAnswers] = useState(false)
   const [savingAnswer, setSavingAnswer] = useState(false)
   const [deletingAnswer, setDeletingAnswer] = useState(false)
   const [attemptError, setAttemptError] = useState('')
@@ -52,6 +55,7 @@ export function usePuzzlePageActions({
   }
 
   const createAttempt = async () => {
+    if (selectedAttemptSolving || startingAutomaticAnswers) return
     setCreatingAttempt(true)
     setAttemptError('')
     try {
@@ -89,11 +93,36 @@ export function usePuzzlePageActions({
     }
   }
 
+  const startAutomaticAnswers = async (attempt: PuzzleAttempt) => {
+    if (selectedAttemptSolving || startingAutomaticAnswers) return
+    setStartingAutomaticAnswers(true)
+    setAttemptError('')
+    try {
+      const updatedAttempt = await apiClient.startAutomaticAnswers(puzzleId, attempt.id)
+      if (updatedAttempt.id !== attempt.id) {
+        throw new Error('Automatic solver returned a different attempt.')
+      }
+      setAttemptDetails((details) => details?.attemptId === updatedAttempt.id
+        ? { attemptId: updatedAttempt.id, status: 'ready', attempt: updatedAttempt }
+        : details)
+      setAttemptSummaries((summaries) => summaries.map((summary) => (
+        summary.id === updatedAttempt.id
+          ? { ...summary, solving: updatedAttempt.solving, answerCount: updatedAttempt.answerCount }
+          : summary
+      )))
+    } catch (error) {
+      setAttemptError(error instanceof Error ? error.message : 'Unable to start automatic answers.')
+    } finally {
+      setStartingAutomaticAnswers(false)
+    }
+  }
+
   const submitAnswer = async (
     attempt: PuzzleAttempt,
     clue: PuzzleClue,
     answerValue = displayedAnswer,
   ) => {
+    if (selectedAttemptSolving || startingAutomaticAnswers) return
     setSavingAnswer(true)
     setAnswerError('')
     const answer: PuzzleAnswer = {
@@ -123,6 +152,7 @@ export function usePuzzlePageActions({
     attempt: PuzzleAttempt,
     clue: PuzzleClue,
   ) => {
+    if (selectedAttemptSolving || startingAutomaticAnswers) return
     setDeletingAnswer(true)
     setAnswerError('')
     try {
@@ -142,6 +172,7 @@ export function usePuzzlePageActions({
 
   return {
     creatingAttempt,
+    startingAutomaticAnswers,
     savingAnswer,
     deletingAnswer,
     attemptError,
@@ -149,6 +180,7 @@ export function usePuzzlePageActions({
     setAnswerError,
     selectAttempt,
     createAttempt,
+    startAutomaticAnswers,
     submitAnswer,
     deleteAnswer,
   }

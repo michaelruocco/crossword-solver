@@ -19,9 +19,14 @@ type Props = Readonly<{
   attemptSummariesError: string
   attemptHistoryOpen: boolean
   creatingAttempt: boolean
+  attemptLocked: boolean
   attemptError: string
   attemptLoadStatus: AttemptLoadStatus
   attemptLoadError: string
+  attemptPollingError: string
+  canAutoSolve: boolean
+  startingAutomaticAnswers: boolean
+  attemptSolving: boolean
   savedAnswers: PuzzleAnswer[]
   displayedSavedAnswers: PuzzleAnswer[]
   draftAnswers: PuzzleDraftAnswer[]
@@ -39,6 +44,7 @@ type Props = Readonly<{
   canSubmit: boolean
   onToggleHistory: () => void
   onCreateAttempt: () => void
+  onAutoSolve: () => void
   onSelectAttempt: (attemptId: string) => void
   onRetryAttempt: (attemptId: string) => void
   onChangeAnswer: (index: number, value: string) => void
@@ -63,9 +69,14 @@ export function PuzzleReadyPage({
   attemptSummariesError,
   attemptHistoryOpen,
   creatingAttempt,
+  attemptLocked,
   attemptError,
   attemptLoadStatus,
   attemptLoadError,
+  attemptPollingError,
+  canAutoSolve,
+  startingAutomaticAnswers,
+  attemptSolving,
   savedAnswers,
   displayedSavedAnswers,
   draftAnswers,
@@ -83,6 +94,7 @@ export function PuzzleReadyPage({
   canSubmit,
   onToggleHistory,
   onCreateAttempt,
+  onAutoSolve,
   onSelectAttempt,
   onRetryAttempt,
   onChangeAnswer,
@@ -93,6 +105,13 @@ export function PuzzleReadyPage({
   onSelectCandidate,
   onSelectClue,
 }: Props) {
+  let autoSolveButtonLabel = 'Auto-solve'
+  if (startingAutomaticAnswers) {
+    autoSolveButtonLabel = 'Starting…'
+  } else if (attemptSolving) {
+    autoSolveButtonLabel = 'Auto-solving…'
+  }
+
   return (
     <>
       <header className="puzzle-heading">
@@ -109,9 +128,11 @@ export function PuzzleReadyPage({
         selectedAttemptId={selectedAttemptId}
         historyOpen={attemptHistoryOpen}
         creatingAttempt={creatingAttempt}
+        attemptLocked={attemptLocked}
         attemptError={attemptError}
         attemptLoadStatus={attemptLoadStatus}
         attemptLoadError={attemptLoadError}
+        attemptPollingError={attemptPollingError}
         selectedAttempt={selectedAttempt}
         selectedAttemptNumber={selectedAttemptNumber}
         savedAnswerCount={savedAnswers.length}
@@ -122,7 +143,19 @@ export function PuzzleReadyPage({
       />
       <div className="puzzle-workspace">
         <section className="puzzle-board-section" aria-labelledby="grid-heading">
-          <div className="puzzle-section-heading"><h2 id="grid-heading">Grid</h2><button className="upload-button import-button" type="button" disabled title="Automatic solving is not available yet"><Sparkles size={15} aria-hidden="true" /> Auto-solve</button></div>
+          <div className="puzzle-section-heading">
+            <h2 id="grid-heading">Grid</h2>
+            <button
+              className="upload-button import-button"
+              type="button"
+              disabled={!canAutoSolve}
+              onClick={onAutoSolve}
+              aria-busy={startingAutomaticAnswers || attemptSolving}
+            >
+              <Sparkles size={15} aria-hidden="true" />
+              {autoSolveButtonLabel}
+            </button>
+          </div>
           <PuzzleGrid puzzle={puzzle} selectedClue={selectedClue} answers={displayedSavedAnswers} drafts={draftAnswers} />
         </section>
         <section className="puzzle-clues-section" aria-label="Puzzle clues">
@@ -136,6 +169,7 @@ export function PuzzleReadyPage({
               crossingCharacters={crossingCharacters}
               hasDraft={hasAnswerDraft}
               attemptSelected={Boolean(selectedAttemptId && attemptLoadStatus === null)}
+              readOnly={attemptLocked}
               saving={savingAnswer}
               deleting={deletingAnswer}
               error={answerError}

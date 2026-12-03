@@ -10,6 +10,17 @@ export type AttemptDetailsState =
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>
 
+function updateAttemptSummary(
+  setAttemptSummaries: StateSetter<PuzzleAttemptSummary[]>,
+  attempt: PuzzleAttempt,
+) {
+  setAttemptSummaries((summaries) => summaries.map((summary) => (
+    summary.id === attempt.id
+      ? { ...summary, solving: attempt.solving, answerCount: attempt.answerCount }
+      : summary
+  )))
+}
+
 export function usePuzzleRequest(puzzleId: string) {
   const [state, setState] = useState<PuzzleState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -80,6 +91,11 @@ export function useAttemptDetailsRequest(
   setAttemptSummaries: StateSetter<PuzzleAttemptSummary[]>,
 ) {
   const [attemptDetails, setAttemptDetails] = useState<AttemptDetailsState | null>(null)
+  const [pollingError, setPollingError] = useState<{
+    puzzleId: string
+    attemptId: string
+    message: string
+  } | null>(null)
   const [attemptReloadKey, setAttemptReloadKey] = useState(0)
 
   useEffect(() => {
@@ -89,10 +105,9 @@ export function useAttemptDetailsRequest(
     apiClient.getAttempt(puzzleId, selectedAttemptId, controller.signal)
       .then((attempt) => {
         if (!controller.signal.aborted) {
+          setPollingError(null)
           setAttemptDetails({ attemptId: selectedAttemptId, status: 'ready', attempt })
-          setAttemptSummaries((summaries) => summaries.map((summary) => (
-            summary.id === attempt.id ? { ...summary, answerCount: attempt.answerCount } : summary
-          )))
+          updateAttemptSummary(setAttemptSummaries, attempt)
         }
       })
       .catch((error: unknown) => {
@@ -107,10 +122,58 @@ export function useAttemptDetailsRequest(
     return () => controller.abort()
   }, [puzzleId, selectedAttemptId, attemptReloadKey, setAttemptSummaries])
 
+  const attemptIsSolving = attemptDetails?.status === 'ready'
+    && attemptDetails.attemptId === selectedAttemptId
+    && attemptDetails.attempt.solving
+
+  useEffect(() => {
+    if (!selectedAttemptId || !attemptIsSolving) return
+
+    const controller = new AbortController()
+    let timeoutId: number
+    const poll = () => {
+      timeoutId = window.setTimeout(() => {
+        apiClient.getAttempt(puzzleId, selectedAttemptId, controller.signal)
+          .then((attempt) => {
+            if (controller.signal.aborted) return
+            if (attempt.id !== selectedAttemptId) {
+              throw new Error('Attempt API returned a different attempt while polling.')
+            }
+            setPollingError(null)
+            setAttemptDetails({ attemptId: selectedAttemptId, status: 'ready', attempt })
+            updateAttemptSummary(setAttemptSummaries, attempt)
+            if (attempt.solving) poll()
+          })
+          .catch((error: unknown) => {
+            if (!controller.signal.aborted) {
+              setPollingError({
+                puzzleId,
+                attemptId: selectedAttemptId,
+                message: error instanceof Error ? error.message : 'Unable to refresh puzzle attempt.',
+              })
+              poll()
+            }
+          })
+      }, 1000)
+    }
+
+    poll()
+    return () => {
+      controller.abort()
+      window.clearTimeout(timeoutId)
+    }
+  }, [puzzleId, selectedAttemptId, attemptIsSolving, setAttemptSummaries])
+
   const retryAttempt = (attemptId: string) => {
+    setPollingError(null)
     setAttemptDetails({ attemptId, status: 'loading' })
     setAttemptReloadKey((key) => key + 1)
   }
 
-  return { attemptDetails, setAttemptDetails, retryAttempt }
+  const attemptPollingError = pollingError?.puzzleId === puzzleId
+    && pollingError.attemptId === selectedAttemptId
+    ? pollingError.message
+    : ''
+
+  return { attemptDetails, setAttemptDetails, retryAttempt, attemptPollingError }
 }

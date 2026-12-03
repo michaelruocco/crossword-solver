@@ -199,6 +199,20 @@ export class ApiClient {
     return this.readJson<PuzzleAttempt>(response, 'Unable to load puzzle attempt.')
   }
 
+  async startAutomaticAnswers(
+    puzzleId: string,
+    attemptId: string,
+    signal?: AbortSignal,
+  ): Promise<PuzzleAttempt> {
+    const response = await fetch(
+      this.endpoint(
+        `/v1/puzzles/${encodeURIComponent(puzzleId)}/attempts/${encodeURIComponent(attemptId)}/automatic-answers`,
+      ),
+      { method: 'POST', signal },
+    )
+    return this.readJson<PuzzleAttempt>(response, 'Unable to start automatic answers.')
+  }
+
   async postAttemptAnswer(
     puzzleId: string,
     attemptId: string,

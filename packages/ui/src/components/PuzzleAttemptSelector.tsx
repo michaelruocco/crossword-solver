@@ -8,9 +8,11 @@ type Props = Readonly<{
   selectedAttemptId: string | null
   historyOpen: boolean
   creatingAttempt: boolean
+  attemptLocked?: boolean
   attemptError: string
   attemptLoadStatus: 'loading' | 'error' | null
   attemptLoadError: string
+  attemptPollingError?: string
   selectedAttempt: PuzzleAttemptSummary | null
   selectedAttemptNumber: number | null
   savedAnswerCount: number
@@ -27,9 +29,11 @@ export function PuzzleAttemptSelector({
   selectedAttemptId,
   historyOpen,
   creatingAttempt,
+  attemptLocked = false,
   attemptError,
   attemptLoadStatus,
   attemptLoadError,
+  attemptPollingError = '',
   selectedAttempt,
   selectedAttemptNumber,
   savedAnswerCount,
@@ -43,7 +47,7 @@ export function PuzzleAttemptSelector({
       <div className="attempt-context"><History size={18} aria-hidden="true" /><strong>Attempts</strong><span aria-live="polite">{selectedAttempt ? `${selectedAttempt.answerCount} of ${selectedAttempt.clueCount} clues answered` : `${summaries.length} available`}</span></div>
       <div className="attempt-actions">
         <button type="button" className="upload-button import-button" aria-expanded={historyOpen} aria-controls="attempt-history" onClick={onToggleHistory}><History size={15} aria-hidden="true" /> Previous attempts</button>
-        <button type="button" className="upload-button" disabled={creatingAttempt} onClick={onCreateAttempt}><Plus size={16} aria-hidden="true" /> {creatingAttempt ? 'Creating...' : 'New attempt'}</button>
+        <button type="button" className="upload-button" disabled={creatingAttempt || attemptLocked} onClick={onCreateAttempt}><Plus size={16} aria-hidden="true" /> {creatingAttempt ? 'Creating...' : 'New attempt'}</button>
       </div>
       {attemptError && <p className="attempt-error" role="alert">{attemptError}</p>}
       {historyOpen && (
@@ -82,6 +86,7 @@ export function PuzzleAttemptSelector({
               <button type="button" className="inline-button" onClick={() => onRetryAttempt(selectedAttempt.id)}>Retry</button>
             </span>
           )}
+          {attemptPollingError && <span className="attempt-status-note" role="alert">{attemptPollingError} Retrying…</span>}
           {attemptLoadStatus === null && <span className="attempt-status-note">{savedAnswerCount} saved {savedAnswerCount === 1 ? 'answer' : 'answers'} loaded.</span>}
         </output>
       )}
