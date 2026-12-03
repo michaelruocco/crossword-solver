@@ -105,6 +105,13 @@ export function PuzzleReadyPage({
   onSelectCandidate,
   onSelectClue,
 }: Props) {
+  let autoSolveButtonLabel = 'Auto-solve'
+  if (startingAutomaticAnswers) {
+    autoSolveButtonLabel = 'Starting…'
+  } else if (attemptSolving) {
+    autoSolveButtonLabel = 'Auto-solving…'
+  }
+
   return (
     <>
       <header className="puzzle-heading">
@@ -146,7 +153,7 @@ export function PuzzleReadyPage({
               aria-busy={startingAutomaticAnswers || attemptSolving}
             >
               <Sparkles size={15} aria-hidden="true" />
-              {startingAutomaticAnswers ? 'Starting…' : attemptSolving ? 'Auto-solving…' : 'Auto-solve'}
+              {autoSolveButtonLabel}
             </button>
           </div>
           <PuzzleGrid puzzle={puzzle} selectedClue={selectedClue} answers={displayedSavedAnswers} drafts={draftAnswers} />

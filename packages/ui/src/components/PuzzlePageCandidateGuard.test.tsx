@@ -1,6 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import type { Puzzle, PuzzleCandidateAnswer, PuzzleClue } from '../apiClient'
+import { apiClient, type Puzzle, type PuzzleAttempt, type PuzzleAttemptSummary, type PuzzleCandidateAnswer, type PuzzleClue } from '../apiClient'
 import { PuzzlePage } from './PuzzlePage'
 
 const testData = vi.hoisted(() => {
@@ -30,6 +30,7 @@ vi.mock('../apiClient', () => ({
     getAttemptSummaries: vi.fn().mockResolvedValue([]),
     getAttempt: vi.fn(),
     createAttempt: vi.fn(),
+    startAutomaticAnswers: vi.fn(),
     postCandidateAnswers: vi.fn(),
     postAttemptAnswer: vi.fn(),
     deleteAttemptAnswer: vi.fn(),
@@ -40,10 +41,20 @@ vi.mock('./PuzzleReadyPage', () => ({
   PuzzleReadyPage: (props: {
     onSelectClue: (selectedClue: PuzzleClue) => void
     onSelectCandidate: (answer: PuzzleCandidateAnswer) => void
+    onChangeAnswer: (index: number, value: string) => void
+    onClearAnswer: () => void
+    onAutoSolve: () => void
+    attemptLocked: boolean
+    draftAnswers: unknown[]
   }) => (
     <>
+      <output data-testid="attempt-locked">{String(props.attemptLocked)}</output>
+      <output data-testid="draft-count">{props.draftAnswers.length}</output>
       <button type="button" onClick={() => props.onSelectClue(clue)}>Select clue</button>
       <button type="button" onClick={() => props.onSelectCandidate(candidate)}>Select candidate</button>
+      <button type="button" onClick={() => props.onChangeAnswer(0, 'X')}>Change draft</button>
+      <button type="button" onClick={props.onClearAnswer}>Clear draft</button>
+      <button type="button" onClick={props.onAutoSolve}>Auto-solve</button>
     </>
   ),
 }))
@@ -53,7 +64,38 @@ test('does not submit a selected candidate before its attempt has loaded', async
 
   fireEvent.click(await screen.findByRole('button', { name: 'Select clue' }))
   fireEvent.click(screen.getByRole('button', { name: 'Select candidate' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Auto-solve' }))
 
-  const { apiClient } = await import('../apiClient')
   expect(apiClient.postAttemptAnswer).not.toHaveBeenCalled()
+  expect(apiClient.startAutomaticAnswers).not.toHaveBeenCalled()
+})
+
+test('does not change answer drafts while the loaded attempt is auto-solving', async () => {
+  const attemptSummary: PuzzleAttemptSummary = {
+    id: 'attempt-1',
+    createdAt: '2026-10-18T09:30:00Z',
+    solving: true,
+    answerCount: 0,
+    clueCount: 1,
+  }
+  const attempt: PuzzleAttempt = {
+    id: attemptSummary.id,
+    createdAt: attemptSummary.createdAt,
+    solving: true,
+    puzzle,
+    answerCount: 0,
+    answers: [],
+  }
+  vi.mocked(apiClient.getAttemptSummaries).mockResolvedValueOnce([attemptSummary])
+  vi.mocked(apiClient.getAttempt).mockResolvedValueOnce(attempt)
+  render(<PuzzlePage puzzleId={puzzle.id} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Select clue' }))
+  await waitFor(() => expect(screen.getByTestId('attempt-locked').textContent).toBe('true'))
+  expect(screen.getByTestId('draft-count').textContent).toBe('0')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Change draft' }))
+  expect(screen.getByTestId('draft-count').textContent).toBe('0')
+  fireEvent.click(screen.getByRole('button', { name: 'Clear draft' }))
+  expect(screen.getByTestId('draft-count').textContent).toBe('0')
 })

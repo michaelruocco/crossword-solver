@@ -10,6 +10,17 @@ export type AttemptDetailsState =
 
 type StateSetter<T> = Dispatch<SetStateAction<T>>
 
+function updateAttemptSummary(
+  setAttemptSummaries: StateSetter<PuzzleAttemptSummary[]>,
+  attempt: PuzzleAttempt,
+) {
+  setAttemptSummaries((summaries) => summaries.map((summary) => (
+    summary.id === attempt.id
+      ? { ...summary, solving: attempt.solving, answerCount: attempt.answerCount }
+      : summary
+  )))
+}
+
 export function usePuzzleRequest(puzzleId: string) {
   const [state, setState] = useState<PuzzleState>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
@@ -96,11 +107,7 @@ export function useAttemptDetailsRequest(
         if (!controller.signal.aborted) {
           setPollingError(null)
           setAttemptDetails({ attemptId: selectedAttemptId, status: 'ready', attempt })
-          setAttemptSummaries((summaries) => summaries.map((summary) => (
-            summary.id === attempt.id
-              ? { ...summary, solving: attempt.solving, answerCount: attempt.answerCount }
-              : summary
-          )))
+          updateAttemptSummary(setAttemptSummaries, attempt)
         }
       })
       .catch((error: unknown) => {
@@ -123,7 +130,7 @@ export function useAttemptDetailsRequest(
     if (!selectedAttemptId || !attemptIsSolving) return
 
     const controller = new AbortController()
-    let timeoutId: number | undefined
+    let timeoutId: number
     const poll = () => {
       timeoutId = window.setTimeout(() => {
         apiClient.getAttempt(puzzleId, selectedAttemptId, controller.signal)
@@ -134,11 +141,7 @@ export function useAttemptDetailsRequest(
             }
             setPollingError(null)
             setAttemptDetails({ attemptId: selectedAttemptId, status: 'ready', attempt })
-            setAttemptSummaries((summaries) => summaries.map((summary) => (
-              summary.id === attempt.id
-                ? { ...summary, solving: attempt.solving, answerCount: attempt.answerCount }
-                : summary
-            )))
+            updateAttemptSummary(setAttemptSummaries, attempt)
             if (attempt.solving) poll()
           })
           .catch((error: unknown) => {
@@ -157,7 +160,7 @@ export function useAttemptDetailsRequest(
     poll()
     return () => {
       controller.abort()
-      if (timeoutId !== undefined) window.clearTimeout(timeoutId)
+      window.clearTimeout(timeoutId)
     }
   }, [puzzleId, selectedAttemptId, attemptIsSolving, setAttemptSummaries])
 

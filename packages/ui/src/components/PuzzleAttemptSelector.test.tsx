@@ -48,6 +48,12 @@ test('displays numbered attempts and reports selection, history, and creation ac
   expect(props.onCreateAttempt).toHaveBeenCalledOnce()
 })
 
+test('displays automatic solver polling errors in the selected attempt status', () => {
+  renderSelector({ attemptPollingError: 'Attempt refresh failed' })
+
+  expect(screen.getByRole('alert').textContent).toContain('Attempt refresh failed Retrying…')
+})
+
 test('displays loading, error, empty-history, and selected-attempt retry states', () => {
   const { props, rerender } = renderSelector({
     summariesState: 'loading',
