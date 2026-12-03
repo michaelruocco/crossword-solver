@@ -21,7 +21,7 @@ resource "aws_lambda_layer_version" "opencv" {
 data "archive_file" "puzzle_api" {
   type = "zip"
 
-  source_dir = "${path.module}/../../dist/packages/lambdas/python-lambdas/puzzle-api/bundle-x86"
+  source_dir = "${path.module}/../../dist/packages/lambdas/puzzle-api/bundle-x86"
 
   output_path = "${path.module}/.terraform/puzzle-api.zip"
 }
@@ -29,7 +29,7 @@ data "archive_file" "puzzle_api" {
 data "archive_file" "puzzle_import_worker" {
   type = "zip"
 
-  source_dir = "${path.module}/../../dist/packages/lambdas/python-lambdas/puzzle-import-worker/bundle-x86"
+  source_dir = "${path.module}/../../dist/packages/lambdas/puzzle-import-worker/bundle-x86"
 
   output_path = "${path.module}/.terraform/puzzle-import-worker.zip"
 }
@@ -37,7 +37,7 @@ data "archive_file" "puzzle_import_worker" {
 data "archive_file" "automatic_answers_worker" {
   type = "zip"
 
-  source_dir = "${path.module}/../../dist/packages/lambdas/python-lambdas/automatic-answers-worker/bundle-x86"
+  source_dir = "${path.module}/../../dist/packages/lambdas/automatic-answers-worker/bundle-x86"
 
   output_path = "${path.module}/.terraform/automatic-answers-worker.zip"
 }
