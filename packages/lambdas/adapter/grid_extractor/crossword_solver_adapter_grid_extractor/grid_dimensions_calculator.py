@@ -56,22 +56,22 @@ class GridDimensionsCalculator:
         return clustered
 
     def _to_point_rows(self, points: list[Point], rows: list[int], columns: list[int]) -> list[list[Point]]:
-        expected = len(rows) * len(columns)
-        if len(points) < expected:
-            raise ValueError(f"Found {len(points)} grid intersections but expected {expected}")
         if len(rows) < 2 or len(columns) < 2:
             raise ValueError("At least two row and column boundaries are required")
         candidates = self._find_intersection_candidates(points, rows, columns)
         offset_x, offset_y = self._intersection_offset(candidates, rows, columns)
-        return [
-            [
-                self._select_intersection(
-                    candidates[row, column], (columns[column] + offset_x, rows[row] + offset_y), row, column
+        point_rows = []
+        for row in reversed(range(len(rows))):
+            point_row = []
+            for column in range(len(columns)):
+                target = (columns[column] + offset_x, rows[row] + offset_y)
+                point_row.append(
+                    self._select_intersection(candidates[row, column], target, row, column)
+                    if candidates[row, column]
+                    else target
                 )
-                for column in range(len(columns))
-            ]
-            for row in reversed(range(len(rows)))
-        ]
+            point_rows.append(point_row)
+        return point_rows
 
     def _find_intersection_candidates(
         self, points: list[Point], rows: list[int], columns: list[int]
@@ -82,10 +82,10 @@ class GridDimensionsCalculator:
             column = min(range(len(columns)), key=lambda index, x=x: abs(columns[index] - x))
             if self._near_line(x, column, columns) and self._near_line(y, row, rows):
                 candidates[row, column].append((x, y))
-        for row in range(len(rows)):
-            for column in range(len(columns)):
-                if not candidates[row, column]:
-                    raise ValueError(f"Missing grid intersection at row {row}, column {column}")
+        if any(not any(candidates[row, column] for column in range(len(columns))) for row in range(len(rows))):
+            raise ValueError("Grid intersections do not cover every row and column")
+        if any(not any(candidates[row, column] for row in range(len(rows))) for column in range(len(columns))):
+            raise ValueError("Grid intersections do not cover every row and column")
         return candidates
 
     @staticmethod

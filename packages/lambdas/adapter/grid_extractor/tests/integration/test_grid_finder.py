@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
+from crossword_solver_adapter_grid_extractor.grid_dimensions_calculator import GridDimensionsCalculator
 from crossword_solver_adapter_grid_extractor.grid_finder import GridFinder
 
 pytestmark = pytest.mark.integration
@@ -47,3 +48,14 @@ def test_find_grid_matches_expected_image(finder, image_path):
         f"grid differs from {expected_path.name} (shape {grid.shape} vs {expected.shape}, "
         f"mean difference {difference}), actual result written to {OUTPUT_DIR}"
     )
+
+
+def test_finds_dimensions_for_summer_crossword_with_blocked_cells(finder):
+    image_path = PUZZLES_DIR / "summer-crossword-puzzle-printable-2.png"
+    image = cv2.imread(str(image_path))
+    assert image is not None
+
+    grid = finder.find_grid(image)
+    dimensions = GridDimensionsCalculator().calculate_dimensions(grid)
+
+    assert (dimensions.number_of_rows, dimensions.number_of_columns) == (10, 14)
