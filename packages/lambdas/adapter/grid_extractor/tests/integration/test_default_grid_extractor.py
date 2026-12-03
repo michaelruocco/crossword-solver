@@ -32,6 +32,7 @@ EXPECTED_SIZES = {
     "web-puzzle2.webp": (12, 12),
     "math-puzzle.webp": (10, 10),
     "zen-puzzle.jpg": (13, 13),
+    "summer-crossword-puzzle-printable-2.png": (10, 14),
 }
 
 

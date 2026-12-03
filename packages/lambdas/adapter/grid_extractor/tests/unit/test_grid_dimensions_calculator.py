@@ -103,8 +103,15 @@ def test_raises_error_when_too_few_intersections_found():
     calculator = GridDimensionsCalculator(converter)
     image = drawn_grid()
 
-    with pytest.raises(ValueError, match="Found 1 grid intersections but expected 36"):
+    with pytest.raises(ValueError, match="Grid intersections do not cover every row and column"):
         calculator.calculate_dimensions(image)
+
+
+def test_raises_error_when_a_column_has_no_intersections():
+    points = [(10.0, 10.0), (10.0, 110.0)]
+
+    with pytest.raises(ValueError, match="Grid intersections do not cover every row and column"):
+        GridDimensionsCalculator()._to_point_rows(points, [0, 100], [0, 100])
 
 
 @pytest.mark.parametrize(
@@ -141,20 +148,20 @@ def test_extra_candidates_do_not_shift_other_rows():
     assert result == [[(10.0, 110.0), (110.0, 110.0)], [(10.0, 10.0), (110.0, 10.0)]]
 
 
-def test_missing_intersection_is_not_hidden_by_surplus_candidates():
-    points = [(10.0, 10.0), (110.0, 10.0), (10.0, 110.0), (20.0, 110.0)]
-    calculator = GridDimensionsCalculator()
+def test_missing_intersection_is_inferred_from_grid_lattice():
+    points = [(10.0, 10.0), (110.0, 10.0), (10.0, 110.0)]
 
-    with pytest.raises(ValueError, match="Missing grid intersection at row 1, column 1"):
-        calculator._to_point_rows(points, [0, 100], [0, 100])
+    result = GridDimensionsCalculator()._to_point_rows(points, [0, 100], [0, 100])
+
+    assert result == [[(10.0, 110.0), (110.0, 110.0)], [(10.0, 10.0), (110.0, 10.0)]]
 
 
 def test_distant_candidate_cannot_stand_in_for_missing_intersection():
     points = [(10.0, 10.0), (110.0, 10.0), (10.0, 110.0), (300.0, 300.0)]
-    calculator = GridDimensionsCalculator()
 
-    with pytest.raises(ValueError, match="Missing grid intersection at row 1, column 1"):
-        calculator._to_point_rows(points, [0, 100], [0, 100])
+    result = GridDimensionsCalculator()._to_point_rows(points, [0, 100], [0, 100])
+
+    assert result == [[(10.0, 110.0), (110.0, 110.0)], [(10.0, 10.0), (110.0, 10.0)]]
 
 
 def test_equally_plausible_candidates_are_reported_as_ambiguous():
