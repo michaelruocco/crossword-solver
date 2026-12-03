@@ -21,21 +21,21 @@ dependencies = [
 
 [tool.uv.workspace]
 members = [
-  "packages/lambdas/python-lambdas/adapter/api",
-  "packages/lambdas/python-lambdas/adapter/answer_finder",
-  "packages/lambdas/python-lambdas/adapter/clue_extractor",
-  "packages/lambdas/python-lambdas/adapter/grid_extractor",
-  "packages/lambdas/python-lambdas/adapter/queue",
-  "packages/lambdas/python-lambdas/adapter/repository",
-  "packages/lambdas/python-lambdas/adapter/storage",
-  "packages/lambdas/python-lambdas/adapter/web",
-  "packages/lambdas/python-lambdas/puzzle-api",
-  "packages/lambdas/python-lambdas/automatic-answers-worker",
-  "packages/lambdas/python-lambdas/domain/entities",
-  "packages/lambdas/python-lambdas/domain/use-case",
-  "packages/lambdas/python-lambdas/image",
-  "packages/lambdas/python-lambdas/puzzle-import-worker",
-  "packages/lambdas/python-lambdas/test-utils"
+  "packages/lambdas/adapter/api",
+  "packages/lambdas/adapter/answer_finder",
+  "packages/lambdas/adapter/clue_extractor",
+  "packages/lambdas/adapter/grid_extractor",
+  "packages/lambdas/adapter/queue",
+  "packages/lambdas/adapter/repository",
+  "packages/lambdas/adapter/storage",
+  "packages/lambdas/adapter/web",
+  "packages/lambdas/puzzle-api",
+  "packages/lambdas/automatic-answers-worker",
+  "packages/lambdas/domain/entities",
+  "packages/lambdas/domain/use-case",
+  "packages/lambdas/image",
+  "packages/lambdas/puzzle-import-worker",
+  "packages/lambdas/test-utils"
 ]
 
 [tool.uv.sources.crossword-solver-adapter-api]

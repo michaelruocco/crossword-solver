@@ -86,7 +86,7 @@ PYTEST_ADDOPTS='-m "not integration"' pnpm exec nx run-many -t lint typecheck te
 To run only integration tests, run pytest from a Python project that has them, for example:
 
 ```sh
-cd packages/lambdas/python-lambdas/adapter/grid_extractor
+cd packages/lambdas/adapter/grid_extractor
 uv run pytest tests -m integration
 ```
 
@@ -130,7 +130,7 @@ To scaffold a new project, add it temporarily, run the generator, then remove it
 
 ```sh
 pnpm add -D @aws/nx-plugin
-pnpm exec nx g @aws/nx-plugin:py#lambda-function   # or ts#lambda-function, py#project, etc.
+pnpm exec nx g @aws/nx-plugin:py#lambda-function   # or py#project, etc.
 pnpm remove @aws/nx-plugin
 pnpm dedupe
 ```
