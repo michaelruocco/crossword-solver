@@ -175,7 +175,7 @@ locals {
       }
       statements = [
         { actions = ["dynamodb:GetItem", "dynamodb:PutItem"], resources = [aws_dynamodb_table.attempts.arn] },
-        { actions = ["dynamodb:ConditionCheckItem"], resources = [aws_dynamodb_table.puzzles.arn] },
+        { actions = ["dynamodb:GetItem", "dynamodb:ConditionCheckItem"], resources = [aws_dynamodb_table.puzzles.arn] },
         { actions = ["sqs:SendMessage"], resources = [aws_sqs_queue.automatic_answers.arn] },
       ]
     }
