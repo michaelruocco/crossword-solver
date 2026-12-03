@@ -38,7 +38,7 @@ export function PuzzlePage({ puzzleId }: Readonly<{ puzzleId: string }>) {
     attemptSummariesError,
     setAttemptSummariesError,
   } = useAttemptSummariesRequest(puzzleId, setSelectedAttemptId)
-  const { attemptDetails, setAttemptDetails, retryAttempt } = useAttemptDetailsRequest(
+  const { attemptDetails, setAttemptDetails, retryAttempt, attemptPollingError } = useAttemptDetailsRequest(
     puzzleId,
     selectedAttemptId,
     setAttemptSummaries,
@@ -82,6 +82,7 @@ export function PuzzlePage({ puzzleId }: Readonly<{ puzzleId: string }>) {
 
   const {
     creatingAttempt,
+    startingAutomaticAnswers,
     savingAnswer,
     deletingAnswer,
     attemptError,
@@ -89,11 +90,13 @@ export function PuzzlePage({ puzzleId }: Readonly<{ puzzleId: string }>) {
     setAnswerError,
     selectAttempt,
     createAttempt,
+    startAutomaticAnswers,
     submitAnswer,
     deleteAnswer,
   } = usePuzzlePageActions({
     puzzleId,
     selectedAttemptId,
+    selectedAttemptSolving: Boolean(selectedAttempt?.solving || loadedAttempt?.solving),
     setSelectedAttemptId,
     setAttemptSummaries,
     setAttemptSummariesState,
@@ -105,13 +108,17 @@ export function PuzzlePage({ puzzleId }: Readonly<{ puzzleId: string }>) {
     selectedClueKey,
     displayedAnswer,
   })
+  const attemptSolving = Boolean(selectedAttempt?.solving || loadedAttempt?.solving)
+  const attemptLocked = attemptSolving || startingAutomaticAnswers
 
   const updateAnswerDraft = (index: number, value: string) => {
+    if (attemptLocked) return
     setAnswerError('')
     setAnswerDrafts((drafts) => updateDraftAnswers(drafts, selectedClueKey, answerLength, index, value))
   }
 
   const clearAnswerDraft = () => {
+    if (attemptLocked) return
     setAnswerError('')
     setAnswerDrafts((drafts) => {
       const updatedDrafts = { ...drafts }
@@ -158,9 +165,17 @@ export function PuzzlePage({ puzzleId }: Readonly<{ puzzleId: string }>) {
         attemptSummariesError={attemptSummariesError}
         attemptHistoryOpen={attemptHistoryOpen}
         creatingAttempt={creatingAttempt}
+        attemptLocked={attemptLocked}
         attemptError={attemptError}
         attemptLoadStatus={attemptLoadStatus}
         attemptLoadError={attemptLoadError}
+        attemptPollingError={attemptPollingError}
+        canAutoSolve={Boolean(loadedAttempt && selectedAttemptId && !attemptLocked)}
+        startingAutomaticAnswers={startingAutomaticAnswers}
+        attemptSolving={attemptSolving}
+        onAutoSolve={() => {
+          if (loadedAttempt) void startAutomaticAnswers(loadedAttempt)
+        }}
         savedAnswers={savedAnswers}
         displayedSavedAnswers={displayedSavedAnswers}
         draftAnswers={draftAnswers}

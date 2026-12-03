@@ -12,6 +12,7 @@ type Props = Readonly<{
   crossingCharacters: Map<string, string>
   hasDraft: boolean
   attemptSelected: boolean
+  readOnly: boolean
   saving: boolean
   deleting: boolean
   error: string
@@ -37,6 +38,7 @@ export function PuzzleAnswerInput({
   crossingCharacters,
   hasDraft,
   attemptSelected,
+  readOnly,
   saving,
   deleting,
   error,
@@ -90,7 +92,7 @@ export function PuzzleAnswerInput({
                 aria-label={`Answer character ${index + 1}`}
                 value={character}
                 maxLength={1}
-                disabled={Boolean(crossingCharacter)}
+                disabled={readOnly || Boolean(crossingCharacter)}
                 onChange={(event) => updateCharacter(index, event.target.value)}
                 onKeyDown={(event) => handleKeyDown(index, event.key, character)}
                 autoComplete="off"
@@ -101,25 +103,26 @@ export function PuzzleAnswerInput({
           })}
         </fieldset>
         <div className="answer-actions">
-          <button type="button" className="icon-button" disabled={!hasDraft} onClick={onClear} aria-label="Clear answer draft" title="Clear answer draft"><Eraser size={17} aria-hidden="true" /></button>
+          <button type="button" className="icon-button" disabled={!hasDraft || readOnly} onClick={onClear} aria-label="Clear answer draft" title="Clear answer draft"><Eraser size={17} aria-hidden="true" /></button>
           <button
             type="button"
             className="icon-button answer-delete"
-            disabled={!savedAnswer || !attemptSelected || saving || deleting}
+            disabled={!savedAnswer || !attemptSelected || readOnly || saving || deleting}
             onClick={onDelete}
             aria-label={deleting ? 'Deleting saved answer' : 'Delete saved answer'}
             title="Delete saved answer"
           ><Trash2 size={17} aria-hidden="true" /></button>
-          <button type="button" className="icon-button" disabled={!canSubmit || saving || deleting} onClick={onSubmit} aria-label={saving ? 'Submitting answer' : 'Submit answer'} title="Submit answer"><Send size={17} aria-hidden="true" /></button>
+          <button type="button" className="icon-button" disabled={!canSubmit || readOnly || saving || deleting} onClick={onSubmit} aria-label={saving ? 'Submitting answer' : 'Submit answer'} title="Submit answer"><Send size={17} aria-hidden="true" /></button>
         </div>
       </div>
       {!attemptSelected && <p className="attempt-status-note">Create or select an attempt before submitting an answer.</p>}
+      {attemptSelected && readOnly && <p className="attempt-status-note">Answers are locked while this attempt is auto-solving.</p>}
       {error && <p className="attempt-error" role="alert">{error}</p>}
       <div className="candidate-answer-actions">
         <button
           type="button"
           className="upload-button import-button"
-          disabled={!attemptSelected || candidateLoading || saving || deleting}
+          disabled={!attemptSelected || readOnly || candidateLoading || saving || deleting}
           onClick={onLoadCandidates}
         >
           <Lightbulb size={15} aria-hidden="true" />
@@ -137,7 +140,7 @@ export function PuzzleAnswerInput({
                   <li key={`${answer.id}:${answer.value}`}>
                     <button
                       type="button"
-                      disabled={!attemptSelected || saving || deleting}
+                      disabled={!attemptSelected || readOnly || saving || deleting}
                       onClick={() => onSelectCandidate(answer)}
                       aria-label={`Save ${answer.value}, confidence ${answer.confidenceScore}`}
                     >

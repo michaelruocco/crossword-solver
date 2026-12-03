@@ -9,6 +9,7 @@ vi.mock('../apiClient', () => ({
     getAttemptSummaries: vi.fn(),
     getAttempt: vi.fn(),
     createAttempt: vi.fn(),
+    startAutomaticAnswers: vi.fn(),
     postCandidateAnswers: vi.fn(),
     postAttemptAnswer: vi.fn(),
     deleteAttemptAnswer: vi.fn(),
@@ -46,7 +47,7 @@ const puzzle: Puzzle = {
 const attempt: PuzzleAttempt = {
   id: 'attempt-1',
   createdAt: '2026-10-18T09:30:00Z',
-  solving: true,
+  solving: false,
   puzzle,
   answerCount: 0,
   answers: [],
@@ -55,7 +56,7 @@ const attempt: PuzzleAttempt = {
 const attemptSummary: PuzzleAttemptSummary = {
   id: 'attempt-1',
   createdAt: '2026-10-18T09:30:00Z',
-  solving: true,
+  solving: false,
   answerCount: 2,
   clueCount: 3,
 }
@@ -66,6 +67,7 @@ beforeEach(() => {
   vi.mocked(apiClient.getAttemptSummaries).mockResolvedValue([])
   vi.mocked(apiClient.getAttempt).mockResolvedValue(attempt)
   vi.mocked(apiClient.createAttempt).mockResolvedValue(attempt)
+  vi.mocked(apiClient.startAutomaticAnswers).mockResolvedValue({ ...attempt, solving: true })
   vi.mocked(apiClient.deleteAttemptAnswer).mockResolvedValue(attempt)
 })
 
@@ -117,12 +119,13 @@ test('selects across and down entries independently when their numbers match', a
 
 
 test('loads and selects previous attempts with their summary status', async () => {
-  const olderAttempt = { ...attemptSummary, id: 'attempt-older', createdAt: '2026-10-17T09:30:00Z' }
-  const latestAttempt = { ...attemptSummary, id: 'attempt-latest', createdAt: '2026-10-19T09:30:00Z' }
+  const olderAttempt = { ...attemptSummary, id: 'attempt-older', createdAt: '2026-10-17T09:30:00Z', solving: true }
+  const latestAttempt = { ...attemptSummary, id: 'attempt-latest', createdAt: '2026-10-19T09:30:00Z', solving: true }
   vi.mocked(apiClient.getAttemptSummaries).mockResolvedValueOnce([latestAttempt, olderAttempt])
   vi.mocked(apiClient.getAttempt).mockImplementation((_puzzleId, attemptId) => Promise.resolve({
     ...attempt,
     id: attemptId,
+    solving: true,
     answerCount: 2,
   }))
   render(<PuzzlePage puzzleId={puzzle.id} />)
@@ -146,6 +149,43 @@ test('loads and selects previous attempts with their summary status', async () =
   expect(within(selectedStatus).getByText('2 of 3 clues answered')).toBeTruthy()
   expect(within(selectedStatus).getByText('Solving')).toBeTruthy()
   expect(await within(selectedStatus).findByText('0 saved answers loaded.')).toBeTruthy()
+})
+
+test('auto-solves a selected attempt, locks edits, and refreshes answers when polling finishes', async () => {
+  const solvingAttempt = { ...attempt, solving: true }
+  const partiallySolvedAttempt = {
+    ...attempt,
+    solving: true,
+    answerCount: 1,
+    answers: [{ id: '1A', value: 'CAT' }],
+  }
+  const solvedAttempt = { ...attempt, solving: false, answerCount: 1, answers: [{ id: '1A', value: 'CAT' }] }
+  vi.mocked(apiClient.getAttemptSummaries).mockResolvedValueOnce([attemptSummary])
+  vi.mocked(apiClient.getAttempt)
+    .mockResolvedValueOnce(attempt)
+    .mockResolvedValueOnce(partiallySolvedAttempt)
+    .mockResolvedValueOnce(solvedAttempt)
+  vi.mocked(apiClient.startAutomaticAnswers).mockResolvedValueOnce(solvingAttempt)
+  render(<PuzzlePage puzzleId={puzzle.id} />)
+
+  fireEvent.click(await screen.findByRole('button', { name: '1 Across: A horizontal entry' }))
+  await screen.findByText('0 saved answers loaded.')
+  fireEvent.click(screen.getByRole('button', { name: 'Auto-solve' }))
+
+  expect(apiClient.startAutomaticAnswers).toHaveBeenCalledWith(puzzle.id, attempt.id)
+  const solveButton = await screen.findByRole('button', { name: 'Auto-solving…' }) as HTMLButtonElement
+  expect(solveButton.disabled).toBe(true)
+  expect(getAnswerInput().disabled).toBe(true)
+  expect((screen.getByRole('button', { name: 'New attempt' }) as HTMLButtonElement).disabled).toBe(true)
+  expect(screen.getByText('Answers are locked while this attempt is auto-solving.')).toBeTruthy()
+  expect(await screen.findByText('Saved answer:')).toBeTruthy()
+  expect(screen.getByText('CAT', { selector: 'strong' })).toBeTruthy()
+  expect(screen.getByRole('cell', { name: 'Row 1, column 1: 1, C' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Auto-solving…' })).toBeTruthy()
+
+  expect(await screen.findByRole('button', { name: 'Auto-solve' })).toBeTruthy()
+  expect(screen.getByText('CAT', { selector: 'strong' })).toBeTruthy()
+  expect(apiClient.getAttempt).toHaveBeenCalledTimes(3)
 })
 
 test('does not reload an attempt when it is already selected', async () => {

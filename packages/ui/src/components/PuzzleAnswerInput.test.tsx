@@ -17,6 +17,7 @@ function renderAnswerInput(overrides: Partial<ComponentProps<typeof PuzzleAnswer
     crossingCharacters: new Map(),
     hasDraft: false,
     attemptSelected: true,
+    readOnly: false,
     saving: false,
     deleting: false,
     error: '',
