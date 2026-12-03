@@ -13,3 +13,7 @@ os.environ.setdefault("CANDIDATES_TABLE_NAME", "candidates")
 os.environ.setdefault("PUZZLE_IMPORTS_TABLE_NAME", "puzzle-imports")
 os.environ.setdefault("PUZZLE_IMAGES_BUCKET_NAME", "puzzle-images")
 os.environ.setdefault("PUZZLE_IMPORT_QUEUE_URL", "https://sqs.eu-west-2.amazonaws.com/123456789012/puzzle-imports")
+os.environ.setdefault(
+    "AUTOMATIC_ANSWERS_QUEUE_URL",
+    "https://sqs.eu-west-2.amazonaws.com/123456789012/automatic-answers",
+)

@@ -164,6 +164,21 @@ locals {
         },
       ]
     }
+
+    automatic-answers = {
+      handler   = "crossword_solver_puzzle_api.automatic_answers.automatic_answers_handler.lambda_handler"
+      route_key = "POST /v1/puzzles/{puzzleId}/attempts/{attemptId}/automatic-answers"
+      environment = {
+        ATTEMPTS_TABLE_NAME         = aws_dynamodb_table.attempts.name
+        AUTOMATIC_ANSWERS_QUEUE_URL = aws_sqs_queue.automatic_answers.url
+        PUZZLES_TABLE_NAME          = aws_dynamodb_table.puzzles.name
+      }
+      statements = [
+        { actions = ["dynamodb:GetItem", "dynamodb:PutItem"], resources = [aws_dynamodb_table.attempts.arn] },
+        { actions = ["dynamodb:ConditionCheckItem"], resources = [aws_dynamodb_table.puzzles.arn] },
+        { actions = ["sqs:SendMessage"], resources = [aws_sqs_queue.automatic_answers.arn] },
+      ]
+    }
   }
 }
 
