@@ -50,6 +50,44 @@ def test_attempt_preserves_explicit_solving_state_and_answer_count():
     assert attempt.answer_count == 3
 
 
+def test_with_solving_changes_only_the_solving_state():
+    answer = Answer(Id.across(1), "CAT")
+    attempt = _attempt_with(
+        [Clue(Id.across(1), "A clue", [3])],
+        [ACROSS_1],
+        [answer],
+    )
+    attempt.answer_count = 1
+
+    updated_attempt = attempt.with_solving(True)
+
+    assert attempt.solving is False
+    assert updated_attempt.solving is True
+    assert updated_attempt.id == attempt.id
+    assert updated_attempt.created_at == attempt.created_at
+    assert updated_attempt.puzzle is attempt.puzzle
+    assert updated_attempt.answer_count == 1
+    assert updated_attempt.answers is attempt.answers
+
+
+def test_tracks_clues_with_and_without_saved_answers():
+    across = Clue(Id.across(1), "Across", [3])
+    down = Clue(Id.down(1), "Down", [3])
+    attempt = _attempt_with(
+        [across, down],
+        [ACROSS_1, DOWN_1],
+        [Answer(across.id, "CAT")],
+    )
+
+    assert attempt.all_clues_answered() is False
+    assert attempt.clues_with_unconfirmed_answer() == [down]
+
+    completed_attempt = attempt.save_answer(Answer(down.id, "TAR"))
+
+    assert completed_attempt.all_clues_answered() is True
+    assert completed_attempt.clues_with_unconfirmed_answer() == []
+
+
 def test_saving_answer_adds_it_and_increments_count_once_per_clue():
     clue_id = Id.across(3)
     puzzle = Mock(spec=Puzzle)

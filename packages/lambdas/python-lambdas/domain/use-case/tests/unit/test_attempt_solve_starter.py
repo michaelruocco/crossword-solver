@@ -37,9 +37,10 @@ def test_start_restores_previous_attempt_state_if_enqueue_fails():
     repository = Mock()
     queue = Mock()
     queue.send.side_effect = RuntimeError("queue unavailable")
+    starter = AttemptSolveStarter(finder, repository, queue)
 
     with pytest.raises(RuntimeError, match="queue unavailable"):
-        AttemptSolveStarter(finder, repository, queue).start(puzzle_id, attempt_id)
+        starter.start(puzzle_id, attempt_id)
 
     assert repository.save.call_args_list == [
         call(attempt.with_solving.return_value),

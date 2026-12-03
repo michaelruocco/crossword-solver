@@ -80,3 +80,25 @@ def test_uses_answers_from_previous_pass_to_build_patterns_for_remaining_clues()
     assert result.answers.find(down_clue.id) == Answer(down_clue.id, "ANT", confidence_score=100)
     assert result.all_clues_answered()
     assert candidate_loader.load_candidates.call_count == 3
+
+
+def test_stops_after_the_maximum_number_of_passes():
+    attempt = Mock()
+    attempt.id = uuid4()
+    attempt.answer_count = 0
+    attempt.all_clues_answered.return_value = False
+    attempts_after_passes = []
+    for pass_number in range(1, AttemptSolver.MAX_PASSES + 1):
+        pass_attempt = Mock()
+        pass_attempt.id = attempt.id
+        pass_attempt.answer_count = pass_number
+        pass_attempt.all_clues_answered.return_value = False
+        attempts_after_passes.append(pass_attempt)
+
+    solver = AttemptSolver(Mock(), Mock())
+    solver._pass = Mock(side_effect=attempts_after_passes)
+
+    result = solver.solve(attempt)
+
+    assert result is attempts_after_passes[-1]
+    assert solver._pass.call_count == AttemptSolver.MAX_PASSES
