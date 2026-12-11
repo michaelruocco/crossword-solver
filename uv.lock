@@ -464,7 +464,7 @@ requires-dist = [{ name = "crossword-solver-domain-use-case", editable = "packag
 [package.metadata.requires-dev]
 dev = [
     { name = "boto3", specifier = ">=1.44.20" },
-    { name = "moto", extras = ["sqs"], specifier = ">=5.2.6" },
+    { name = "moto", extras = ["sqs"], specifier = ">=5.2.7" },
 ]
 
 [[package]]
