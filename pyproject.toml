@@ -85,7 +85,7 @@ workspace = true
 
 [dependency-groups]
 dev = [
-  "ruff==0.17.6",
+  "ruff==0.17.7",
   "autopep8>=2.3.1",
   "pytest>=9.2.0",
   "pytest-sugar>=1.0.0",
