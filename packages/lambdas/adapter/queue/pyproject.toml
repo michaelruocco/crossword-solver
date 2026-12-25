@@ -48,7 +48,7 @@ crossword-solver-domain-use-case = { workspace = true }
 
 [dependency-groups]
 dev = [
- "boto3>=1.45.0",
+ "boto3>=1.45.6",
  "moto[sqs]>=5.2.7",
 ]
 
